@@ -263,15 +263,15 @@ beforeAll(async () => {
 			return;
 		}
 		const chatRoute =
-			/^\/v1\/agents\/ag_[A-Za-z0-9]{16}\/sessions(?:\/ss_[A-Za-z0-9]{16})?$/.test(
+			/^\/v1\/turns\/agents\/ag_[A-Za-z0-9]{16}\/sessions(?:\/ss_[A-Za-z0-9]{16})?$/.test(
 				request.url,
 			);
 		const continuationRoute =
-			/^\/v1\/agents\/ag_[A-Za-z0-9]{16}\/sessions\/ss_[A-Za-z0-9]{16}\/tool-approvals\/continue$/.test(
+			/^\/v1\/turns\/agents\/ag_[A-Za-z0-9]{16}\/sessions\/ss_[A-Za-z0-9]{16}\/tool-approvals\/continue$/.test(
 				request.url,
 			);
 		const generationRoute =
-			/^\/v1\/agents\/ag_[A-Za-z0-9]{16}\/generation$/.test(request.url);
+			/^\/v1\/turns\/agents\/ag_[A-Za-z0-9]{16}\/generation$/.test(request.url);
 		const sessionPath =
 			/^\/v1\/agents\/ag_[A-Za-z0-9]{16}\/sessions\/ss_[A-Za-z0-9]{16}\/(messages|inputs)$/.exec(
 				request.url.split("?")[0],
@@ -315,7 +315,9 @@ beforeAll(async () => {
 			);
 			return;
 		}
-		const routeAgent = request.url.split("/")[3];
+		const routeAgent = request.url.match(
+			/^\/v1\/(?:turns\/)?agents\/([^/?]+)/,
+		)?.[1];
 		const routeSession = request.url.match(
 			/\/sessions\/(ss_[A-Za-z0-9]{16})/,
 		)?.[1];
@@ -792,9 +794,9 @@ for (const [directory, prefix, separateFrontend] of examples) {
 			expect(
 				requests.slice(before).map(({ path, user }) => ({ path, user })),
 			).toEqual([
-				{ path: `/v1/agents/${agentA}/generation`, user: "user-a" },
-				{ path: `/v1/agents/${agentA}/generation`, user: "user-a" },
-				{ path: `/v1/agents/${agentB}/generation`, user: "user-b" },
+				{ path: `/v1/turns/agents/${agentA}/generation`, user: "user-a" },
+				{ path: `/v1/turns/agents/${agentA}/generation`, user: "user-a" },
+				{ path: `/v1/turns/agents/${agentB}/generation`, user: "user-b" },
 			]);
 		});
 
@@ -821,7 +823,7 @@ for (const [directory, prefix, separateFrontend] of examples) {
 			expect(sessionId).toMatch(/^ss_[A-Za-z0-9]{16}$/);
 			expect(await response.text()).toContain("Reply from BA");
 			expect(requests.at(-1)).toMatchObject({
-				path: `/v1/agents/${agentA}/sessions`,
+				path: `/v1/turns/agents/${agentA}/sessions`,
 				authorization: "Bearer ba_test_server_only",
 				user: "user-a",
 				body: { messages: [sentMessage] },
@@ -840,7 +842,7 @@ for (const [directory, prefix, separateFrontend] of examples) {
 				expect(response.status).toBe(200);
 				await response.text();
 				expect(requests.at(-1)).toMatchObject({
-					path: `/v1/agents/${agentA}/sessions/${sessionId}`,
+					path: `/v1/turns/agents/${agentA}/sessions/${sessionId}`,
 					user: "user-a",
 					body: {
 						trigger,
@@ -904,7 +906,7 @@ for (const [directory, prefix, separateFrontend] of examples) {
 				calls.filter((call) => call.path.endsWith("/tool-approvals/continue")),
 			).toHaveLength(1);
 			expect(calls[0].path).toBe(
-				`/v1/agents/${agentA}/sessions/${sessionId}/tool-approvals/continue`,
+				`/v1/turns/agents/${agentA}/sessions/${sessionId}/tool-approvals/continue`,
 			);
 			expect(calls[0].body.decisions).toEqual([
 				{ approvalId: "current", approved: true, reason: "Confirmed" },
@@ -1705,7 +1707,9 @@ for (const [directory, prefix, separateFrontend] of examples) {
 					await sendButton.click();
 					await transcript("assistant: Reply from BA").waitFor();
 					await expect.poll(() => regenerateButton.isEnabled()).toBe(true);
-					expect(requests.at(-1).path).toBe(`/v1/agents/${agentA}/sessions`);
+					expect(requests.at(-1).path).toBe(
+						`/v1/turns/agents/${agentA}/sessions`,
+					);
 					expect(await storedSession()).not.toBe(saved);
 					await input.fill("discarded");
 					await page.getByRole("button", { name: "Discard input" }).click();
@@ -1801,7 +1805,7 @@ describe("structured-output", () => {
 		expect(code, command.output()).toBe(0);
 		expect(command.output()).toContain('"category": "billing"');
 		expect(requests.at(-1)).toMatchObject({
-			path: `/v1/agents/${agentId}/generation`,
+			path: `/v1/turns/agents/${agentId}/generation`,
 			body: {
 				output: {
 					type: "object",
