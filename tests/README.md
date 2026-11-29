@@ -25,7 +25,7 @@ authentication, the Agent each user gets, Session scoping across server
 restarts, headers, stream handling, and structured output validation. Browser journeys also cover
 reload with history restore, steering a running Turn, regeneration, starting a
 new Session, errors, and Stop without automatically resending work. The upstream fixture requires canonical `messages`
-chat bodies and one streamed `/tool-approvals/continue` request per approval round.
+chat bodies and one streamed `/v1/turns/agents/{agentId}/sessions/{sessionId}/tool-approvals/continue` request per approval round.
 All six relays test current-round decisions, Session scoping, settled conflicts,
 history paging, and steering.
 They require no BA account or model credentials and never load a development
