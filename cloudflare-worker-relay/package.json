@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@blazingagents/sdk": "0.59.0",
+    "@blazingagents/sdk": "0.60.0",
     "ai": "7.1.1"
   },
   "devDependencies": {
